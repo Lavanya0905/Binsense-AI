@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>BinSense Pro Dashboard</title>
+    <meta charset="UTF-8" />
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-white p-8">
+
+<h1 class="text-3xl font-bold text-green-400 mb-6">
+    🗑 BinSense Pro – Real-Time Waste Intelligence
+</h1>
+
+<div class="grid grid-cols-3 gap-6 mb-8">
+    <div class="bg-slate-800 p-6 rounded-xl shadow-lg">
+        <h2 class="text-lg text-gray-400">Critical Bins</h2>
+        <p id="criticalCount" class="text-3xl font-bold text-red-500">0</p>
+    </div>
+
+    <div class="bg-slate-800 p-6 rounded-xl shadow-lg">
+        <h2 class="text-lg text-gray-400">High Risk Bins</h2>
+        <p id="highCount" class="text-3xl font-bold text-orange-400">0</p>
+    </div>
+
+    <div class="bg-slate-800 p-6 rounded-xl shadow-lg">
+        <h2 class="text-lg text-gray-400">Total Active Bins</h2>
+        <p id="totalCount" class="text-3xl font-bold text-blue-400">0</p>
+    </div>
+</div>
+
+<div class="bg-slate-800 p-6 rounded-xl shadow-lg">
+    <h2 class="text-xl font-semibold mb-4">Top Priority Bins</h2>
+    <table class="w-full text-left">
+        <thead>
+            <tr class="text-gray-400 border-b border-slate-600">
+                <th class="pb-2">Bin ID</th>
+                <th>Zone</th>
+                <th>Risk Level</th>
+                <th>Risk Score</th>
+            </tr>
+        </thead>
+        <tbody id="topBins"></tbody>
+    </table>
+</div>
+
+<script>
+async function loadData() {
+    const bins = await fetch("/bins").then(r => r.json());
+    const top = await fetch("/top").then(r => r.json());
+
+    document.getElementById("criticalCount").innerText =
+        bins.filter(b => b.risk_level === "CRITICAL").length;
+
+    document.getElementById("highCount").innerText =
+        bins.filter(b => b.risk_level === "HIGH").length;
+
+    document.getElementById("totalCount").innerText =
+        bins.length;
+
+    const table = document.getElementById("topBins");
+
+    table.innerHTML = top.map(b => `
+        <tr class="border-b border-slate-700">
+            <td class="py-2">${b.bin_id}</td>
+            <td>${b.zone}</td>
+            <td>
+                <span class="px-2 py-1 rounded 
+                    ${b.risk_level === "CRITICAL" ? "bg-red-600" :
+                      b.risk_level === "HIGH" ? "bg-orange-500" :
+                      b.risk_level === "MEDIUM" ? "bg-yellow-500 text-black" :
+                      "bg-green-500 text-black"}">
+                    ${b.risk_level}
+                </span>
+            </td>
+            <td>${b.risk_score.toFixed(2)}</td>
+        </tr>
+    `).join("");
+}
+
+loadData();
+setInterval(loadData, 4000);
+</script>
+
+</body>
+</html>
